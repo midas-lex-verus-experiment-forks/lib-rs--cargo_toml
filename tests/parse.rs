@@ -1,4 +1,4 @@
-use cargo_toml::{Edition, LintLevel, Manifest, StripSetting};
+use cargo_toml::{Edition, SemVer, LintLevel, Manifest, StripSetting};
 use std::fs::read;
 use std::path::Path;
 
@@ -182,10 +182,10 @@ fn serialize() {
 fn self_inherit() {
     let mut m = Manifest::from_slice(&read("tests/self-inherit/Cargo.toml").unwrap()).unwrap();
     m.complete_from_path("tests/self-inherit/Cargo.toml".as_ref()).unwrap();
-    assert_eq!("1.0.0-lol", m.package().version());
+    assert_eq!("1.0.0-lol".parse::<SemVer>().unwrap(), *m.package().version());
 
     let m = Manifest::from_path("tests/self-inherit/Cargo.toml").unwrap();
-    assert_eq!("1.0.0-lol", m.package().version());
+    assert_eq!("1.0.0-lol".parse::<SemVer>().unwrap(), *m.package().version());
 }
 
 #[test]
@@ -225,7 +225,7 @@ fn inherit() {
 #[test]
 fn inherit_doubly_nested() {
     let manifest = Manifest::from_path("tests/inheritance/hi/doubly_nested/Cargo.toml").unwrap();
-    assert_eq!("2.2.0", manifest.package().version());
+    assert_eq!(&SemVer::new(2,2,0), manifest.package().version());
 }
 
 #[test]
@@ -246,7 +246,7 @@ fn auto_inherit() {
 #[test]
 fn auto_inherit2() {
     let m = Manifest::from_path("tests/inheritance/with-dir/Cargo.toml").unwrap();
-    assert_eq!("1.0.0-lol", m.package().version());
+    assert_eq!("1.0.0-lol".parse::<SemVer>().unwrap(), *m.package().version());
 }
 
 #[test]
@@ -270,7 +270,7 @@ fn unstable() {
     let dependency = &m.dependencies.get("foo").unwrap().detail().unwrap();
     assert_eq!(dependency.unstable.get("artifact"), Some(&toml::Value::String("bin".into())));
 
-    assert_eq!("0.0.0", m.package().version());
+    assert_eq!(&SemVer::new(0,0,0), m.package().version());
     assert_eq!(false, m.package().publish());
 
     assert!(m.features["foo"].is_empty());
