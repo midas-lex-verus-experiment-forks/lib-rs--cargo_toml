@@ -774,7 +774,7 @@ impl Profiles {
 }
 
 /// Verbosity of debug info in a [`Profile`]
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
 #[serde(try_from = "toml::Value")]
 pub enum DebugSetting {
     /// 0 or false
@@ -819,13 +819,14 @@ impl Serialize for DebugSetting {
 }
 
 /// Handling of debug symbols in a build profile
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
 #[serde(try_from = "toml::Value")]
 pub enum StripSetting {
-    /// false
+    /// Same as `strip = false`
     None,
+    /// Detailed debug is stripped, but coarse debug is preserved
     Debuginfo,
-    /// true
+    /// Stronger than the `Debuginfo` setting, same as `strip = true`
     Symbols,
 }
 
@@ -899,7 +900,7 @@ impl TryFrom<Value> for LtoSetting {
 }
 
 /// Compilation/optimization settings for a workspace
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub struct Profile {
     /// num or z, s
