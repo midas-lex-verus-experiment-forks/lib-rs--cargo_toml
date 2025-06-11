@@ -752,8 +752,9 @@ pub struct Profiles {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bench: Option<Profile>,
 
-    /// Used for `cargo doc`
+    /// Unused
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[deprecated(note = "the `doc` profile is obsolete. `cargo doc` uses the `dev` profile")]
     pub doc: Option<Profile>,
 
     /// User-suppiled for `cargo --profile=name`
@@ -768,7 +769,6 @@ impl Profiles {
             && self.dev.is_none()
             && self.test.is_none()
             && self.bench.is_none()
-            && self.doc.is_none()
             && self.custom.is_empty()
     }
 }
