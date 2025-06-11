@@ -102,7 +102,7 @@ impl<T> Inheritable<T> {
 
     /// Copy from workspace if needed
     pub fn inherit(&mut self, other: &T) where T: Clone {
-        if let Self::Inherited = self {
+        if matches!(self, Self::Inherited) {
             *self = Self::Set(other.clone());
         }
     }

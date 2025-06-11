@@ -27,6 +27,7 @@ use std::{fs, io};
 pub use toml::Value;
 
 /// Dependencies. The keys in this map are not always crate names, this can be overriden by the `package` field, and there may be multiple copies of the same crate.
+///
 /// Optional dependencies may create implicit features, see the [`features`] module for dealing with this.
 pub type DepsSet = BTreeMap<String, Dependency>;
 /// Config target (see [`parse_cfg`](https://lib.rs/parse_cfg) crate) + deps for the target.
@@ -399,8 +400,8 @@ impl<Metadata> Manifest<Metadata> {
 
         match res.and_then(|()| self.complete_from_abstract_filesystem_inner(&fs)) {
             Ok(()) => Ok(()),
-            Err(e @ Error::Workspace(_)) => return Err(e),
-            Err(e) => return Err(Error::Workspace(Box::new((e.into(), err_path.map(PathBuf::from))))),
+            Err(e @ Error::Workspace(_)) => Err(e),
+            Err(e) => Err(Error::Workspace(Box::new((e, err_path.map(PathBuf::from))))),
         }
     }
 
@@ -481,16 +482,16 @@ impl<Metadata> Manifest<Metadata> {
         maybe_inherit(package.rust_version.as_mut(), ws.rust_version.as_ref());
         package.publish.inherit(&ws.publish);
         match (&mut package.readme, &ws.readme) {
-            (r @ Inheritable::Inherited { .. }, flag @ OptionalFile::Flag(_)) => {
+            (r @ Inheritable::Inherited, flag @ OptionalFile::Flag(_)) => {
                 r.set(flag.clone());
             },
-            (r @ Inheritable::Inherited { .. }, OptionalFile::Path(path)) => {
+            (r @ Inheritable::Inherited, OptionalFile::Path(path)) => {
                 r.set(OptionalFile::Path(workspace_base_path.join(path)));
             },
             _ => {},
         }
         if let Some((f, ws)) = package.license_file.as_mut().zip(ws.license_file.as_ref()) {
-            f.set(workspace_base_path.join(ws))
+            f.set(workspace_base_path.join(ws));
         }
         Ok(())
     }
@@ -1084,8 +1085,8 @@ impl Dependency {
     #[must_use]
     pub fn detail(&self) -> Option<&DependencyDetail> {
         match self {
-            Dependency::Detailed(d) => Some(d),
-            Dependency::Simple(_) | Dependency::Inherited(_) => None,
+            Self::Detailed(d) => Some(d),
+            Self::Simple(_) | Self::Inherited(_) => None,
         }
     }
 
@@ -1101,18 +1102,18 @@ impl Dependency {
     /// Makes it detailed otherwise
     pub fn try_detail_mut(&mut self) -> Result<&mut DependencyDetail, Error> {
         match self {
-            Dependency::Detailed(d) => Ok(d),
-            Dependency::Simple(ver) => {
-                *self = Dependency::Detailed(Box::new(DependencyDetail {
+            Self::Detailed(d) => Ok(d),
+            Self::Simple(ver) => {
+                *self = Self::Detailed(Box::new(DependencyDetail {
                     version: Some(ver.clone()),
                     ..Default::default()
                 }));
                 match self {
-                    Dependency::Detailed(d) => Ok(d),
+                    Self::Detailed(d) => Ok(d),
                     _ => unreachable!(),
                 }
             },
-            Dependency::Inherited(_) => Err(Error::InheritedUnknownValue),
+            Self::Inherited(_) => Err(Error::InheritedUnknownValue),
         }
     }
 
@@ -1133,9 +1134,9 @@ impl Dependency {
     #[track_caller]
     pub fn try_req(&self) -> Result<&str, Error> {
         match self {
-            Dependency::Simple(v) => Ok(v),
-            Dependency::Detailed(d) => Ok(d.version.as_deref().unwrap_or("*")),
-            Dependency::Inherited(_) =>  Err(Error::InheritedUnknownValue),
+            Self::Simple(v) => Ok(v),
+            Self::Detailed(d) => Ok(d.version.as_deref().unwrap_or("*")),
+            Self::Inherited(_) =>  Err(Error::InheritedUnknownValue),
         }
     }
 
@@ -1144,9 +1145,9 @@ impl Dependency {
     #[must_use]
     pub fn req_features(&self) -> &[String] {
         match self {
-            Dependency::Simple(_) => &[],
-            Dependency::Detailed(d) => &d.features,
-            Dependency::Inherited(d) => &d.features,
+            Self::Simple(_) => &[],
+            Self::Detailed(d) => &d.features,
+            Self::Inherited(d) => &d.features,
         }
     }
 
@@ -1156,9 +1157,9 @@ impl Dependency {
     #[must_use]
     pub fn optional(&self) -> bool {
         match self {
-            Dependency::Simple(_) => false,
-            Dependency::Detailed(d) => d.optional,
-            Dependency::Inherited(d) => d.optional,
+            Self::Simple(_) => false,
+            Self::Detailed(d) => d.optional,
+            Self::Inherited(d) => d.optional,
         }
     }
 
@@ -1168,8 +1169,8 @@ impl Dependency {
     #[must_use]
     pub fn package(&self) -> Option<&str> {
         match self {
-            Dependency::Detailed(d) => d.package.as_deref(),
-            Dependency::Simple(_) | Dependency::Inherited(_) => None,
+            Self::Detailed(d) => d.package.as_deref(),
+            Self::Simple(_) | Self::Inherited(_) => None,
         }
     }
 
@@ -1193,8 +1194,8 @@ impl Dependency {
     #[must_use]
     pub fn is_crates_io(&self) -> bool {
         match self {
-            Dependency::Simple(_) => true,
-            Dependency::Detailed(d) => {
+            Self::Simple(_) => true,
+            Self::Detailed(d) => {
                 // TODO: allow registry to be set to crates.io explicitly?
                 d.path.is_none() &&
                     d.registry.is_none() &&
@@ -1204,7 +1205,7 @@ impl Dependency {
                     d.branch.is_none() &&
                     d.rev.is_none()
             },
-            Dependency::Inherited(_) => panic!("data not available with workspace inheritance"),
+            Self::Inherited(_) => panic!("data not available with workspace inheritance"),
         }
     }
 }
@@ -1284,7 +1285,7 @@ pub struct DependencyDetail {
 
 impl Default for DependencyDetail {
     fn default() -> Self {
-        DependencyDetail {
+        Self {
             version: None,
             registry: None,
             registry_index: None,
@@ -1740,6 +1741,7 @@ impl Default for OptionalFile {
 }
 
 impl OptionalFile {
+    #[must_use]
     pub fn display(&self) -> &str {
         match self {
             Self::Path(p) => p.to_str().unwrap_or("<non-utf8>"),
@@ -1780,13 +1782,13 @@ pub enum Publish {
 
 impl Publish {
     fn is_default(&self) -> bool {
-        matches!(self, Publish::Flag(flag) if *flag)
+        matches!(self, Self::Flag(flag) if *flag)
     }
 }
 
 impl Default for Publish {
     #[inline]
-    fn default() -> Self { Publish::Flag(true) }
+    fn default() -> Self { Self::Flag(true) }
 }
 
 impl PartialEq<Publish> for bool {
@@ -1977,10 +1979,10 @@ pub enum Edition {
 impl std::fmt::Display for Edition {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(match self {
-            Edition::E2015 => "2015",
-            Edition::E2018 => "2018",
-            Edition::E2021 => "2021",
-            Edition::E2024 => "2024",
+            Self::E2015 => "2015",
+            Self::E2018 => "2018",
+            Self::E2021 => "2021",
+            Self::E2024 => "2024",
         })
     }
 }
@@ -1990,10 +1992,10 @@ impl Edition {
     #[must_use]
     pub fn min_rust_version_minor(self) -> u16 {
         match self {
-            Edition::E2015 => 1,
-            Edition::E2018 => 31,
-            Edition::E2021 => 56,
-            Edition::E2024 => 85,
+            Self::E2015 => 1,
+            Self::E2018 => 31,
+            Self::E2021 => 56,
+            Self::E2024 => 85,
         }
     }
 }
@@ -2019,9 +2021,9 @@ pub enum Resolver {
 impl Display for Resolver {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(match self {
-            Resolver::V1 => "1",
-            Resolver::V2 => "2",
-            Resolver::V3 => "3",
+            Self::V1 => "1",
+            Self::V2 => "2",
+            Self::V3 => "3",
         })
     }
 }
