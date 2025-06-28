@@ -387,7 +387,7 @@ impl<Metadata> Manifest<Metadata> {
                     tmp = base_path;
                     err_path = Some(&tmp);
                     self._inherit_workspace(ws_manifest.workspace.as_ref(), &tmp)
-                }
+                },
                 Err(e) => {
                     err_path = if let Some(p) = ws_path_hint { tmp = p.to_owned(); Some(&tmp) } else { None };
                     Err(e)
@@ -495,7 +495,6 @@ impl<Metadata> Manifest<Metadata> {
         }
         Ok(())
     }
-
 
     fn complete_from_abstract_filesystem_inner(&mut self, fs: &dyn AbstractFilesystem) -> Result<(), Error> {
         let Some(package) = &self.package else { return Ok(()) };
@@ -1137,7 +1136,7 @@ impl Dependency {
         match self {
             Self::Simple(v) => Ok(v),
             Self::Detailed(d) => Ok(d.version.as_deref().unwrap_or("*")),
-            Self::Inherited(_) =>  Err(Error::InheritedUnknownValue),
+            Self::Inherited(_) => Err(Error::InheritedUnknownValue),
         }
     }
 
@@ -1426,7 +1425,6 @@ pub struct Package<Metadata = Value> {
     pub autobins: bool,
 
     /// Discover libraries from the file system
-    ///
     #[serde(default = "default_true", skip_serializing_if = "is_true")]
     pub autolib: bool,
 
@@ -2074,7 +2072,11 @@ impl From<Lint> for LintSerdeParser {
         if orig.priority == 0 && orig.config.is_empty() {
             Self::Simple(orig.level)
         } else {
-            Self::Detailed { level: orig.level, priority: orig.priority, config: orig.config }
+            Self::Detailed {
+                level: orig.level,
+                priority: orig.priority,
+                config: orig.config,
+            }
         }
     }
 }
@@ -2112,7 +2114,6 @@ struct Rfc3416FeatureDetail {
 enum Rfc3416Feature {
     Simple(Vec<String>),
     Detailed(Rfc3416FeatureDetail),
-
 }
 
 fn feature_set<'de, D>(deserializer: D) -> Result<FeatureSet, D::Error> where D: Deserializer<'de> {

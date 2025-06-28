@@ -1,5 +1,5 @@
-use std::path::PathBuf;
 use std::error::Error as StdErr;
+use std::path::PathBuf;
 use std::{fmt, io};
 
 /// In this crate's `Result`s.
@@ -45,7 +45,7 @@ impl fmt::Display for Error {
                 }
                 f.write_str(": ")?;
                 err_path.0.fmt(f)
-            }
+            },
             Self::InheritedUnknownValue => f.write_str("value from workspace hasn't been set"),
         }
     }

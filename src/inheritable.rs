@@ -14,6 +14,7 @@ pub enum Inheritable<T> {
 
 impl<T> TryFrom<InheritableSerdeParser<T>> for Inheritable<T> {
     type Error = String;
+
     fn try_from(parsed: InheritableSerdeParser<T>) -> Result<Self, String> {
         match parsed {
             InheritableSerdeParser::Set(v) => Ok(Self::Set(v)),
