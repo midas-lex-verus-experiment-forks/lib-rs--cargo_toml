@@ -1,5 +1,5 @@
 [package]
-version = "0.22.2"
+version = "0.22.3"
 edition = "2021"
 name = "cargo_toml"
 authors = ["Kornel <kornel@geekhood.net>"]
@@ -22,8 +22,8 @@ path = "src/cargo_toml.rs"
 features = []
 
 [dependencies]
-serde = { version = "1.0.203", features = ["derive"] }
-toml = "0.8.14"
+serde = { version = "1.0.219", features = ["derive"] }
+toml = "0.9.2"
 
 [badges]
 maintenance = { status = "actively-developed" }
